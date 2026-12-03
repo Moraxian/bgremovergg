@@ -1,0 +1,17 @@
+{
+  "name": "Color Remover & Replacer Studio",
+  "short_name": "ColorStudio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "description": "Pilih warna pada gambar untuk dipadam atau ditukar ke warna lain.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

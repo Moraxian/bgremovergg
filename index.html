@@ -2,8 +2,11 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto Background Remover</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121212" />
+  <title>Color Remover & Replacer Studio</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -13,184 +16,500 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 2rem 1rem;
+      padding: 1rem;
     }
-    .container {
+    .app-shell {
       width: 100%;
-      max-width: 600px;
-      background: #1e1e1e;
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 1.5rem;
-      text-align: center;
+      max-width: 720px;
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
     }
-    h1 { font-size: 1.4rem; margin-bottom: 0.5rem; color: #fff; }
-    p.sub { font-size: 0.85rem; color: #999; margin-bottom: 1.5rem; }
-    
-    .upload-box {
-      border: 2px dashed #444;
-      border-radius: 10px;
-      padding: 2.5rem 1rem;
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2a2a;
+      padding-bottom: 0.75rem;
+    }
+    .header h1 { font-size: 1.15rem; color: #fff; font-weight: 700; }
+    .install-btn {
+      display: none;
+      background: #e0e0e0;
+      color: #121212;
+      border: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: 0.2s;
-      background: #181818;
-      display: block;
     }
-    .upload-box:hover { border-color: #888; background: #222; }
+    .install-btn:hover { background: #fff; }
+
+    .upload-box {
+      border: 2px dashed #3d3d3d;
+      border-radius: 10px;
+      padding: 3rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: #151515;
+      color: #aaa;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+    .upload-box:hover { border-color: #777; color: #fff; }
     input[type="file"] { display: none; }
 
-    .status {
-      margin: 1.2rem 0;
-      font-size: 0.9rem;
-      color: #bbb;
-      display: none;
-    }
-    .spinner {
-      width: 24px; height: 24px;
-      border: 3px solid #333;
-      border-top: 3px solid #fff;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 0.5rem;
-    }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .workspace { display: none; flex-direction: column; gap: 1rem; }
 
-    .preview-area {
-      display: none;
-      margin-top: 1.5rem;
-    }
-    .checkerboard {
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
       background-image: 
-        linear-gradient(45deg, #2a2a2a 25%, transparent 25%), 
-        linear-gradient(-45deg, #2a2a2a 25%, transparent 25%), 
-        linear-gradient(45deg, transparent 75%, #2a2a2a 75%), 
-        linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+        linear-gradient(45deg, #252525 25%, transparent 25%), 
+        linear-gradient(-45deg, #252525 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #252525 75%), 
+        linear-gradient(-45deg, transparent 75%, #252525 75%);
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-      background-color: #1a1a1a;
-      border-radius: 8px;
-      padding: 1rem;
+      background-color: #161616;
       border: 1px solid #333;
-      margin-bottom: 1rem;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 260px;
+      max-height: 55vh;
     }
-    img#resultImg {
+    canvas {
       max-width: 100%;
-      max-height: 400px;
+      max-height: 55vh;
+      cursor: crosshair;
       display: block;
-      margin: 0 auto;
+      touch-action: manipulation;
     }
-    .btn-group { display: flex; gap: 0.75rem; justify-content: center; }
-    button, a.btn {
-      background: #333;
-      color: #fff;
-      border: 1px solid #555;
-      padding: 0.7rem 1.2rem;
+    .hint-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(18, 18, 18, 0.85);
+      border: 1px solid #444;
+      color: #ddd;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      pointer-events: none;
+    }
+
+    .controls {
+      background: #222;
+      border: 1px solid #303030;
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .color-display {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .swatch {
+      width: 34px;
+      height: 34px;
       border-radius: 8px;
-      font-size: 0.9rem;
+      border: 2px solid #555;
+      background: #000;
+    }
+    .color-info { font-size: 0.82rem; color: #bbb; }
+    .color-info strong { color: #fff; display: block; font-size: 0.9rem; }
+
+    .mode-tabs {
+      display: flex;
+      background: #141414;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #333;
+    }
+    .mode-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #888;
+      padding: 0.5rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      text-decoration: none;
-      transition: 0.2s;
+      transition: 0.15s;
     }
-    button:hover, a.btn:hover { background: #444; }
-    a.btn-primary { background: #e0e0e0; color: #121212; border-color: #e0e0e0; }
-    a.btn-primary:hover { background: #fff; }
+    .mode-btn.active {
+      background: #333;
+      color: #fff;
+    }
+
+    .replace-picker {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      background: #181818;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #333;
+    }
+    .replace-picker.show { display: flex; }
+    input[type="color"] {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e0e0e0;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+    @media (max-width: 520px) {
+      .actions { grid-template-columns: repeat(2, 1fr); }
+    }
+    .btn {
+      background: #2c2c2c;
+      color: #e0e0e0;
+      border: 1px solid #444;
+      padding: 0.65rem 0.5rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: #3a3a3a; color: #fff; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-apply { background: #4a4a4a; color: #fff; border-color: #666; }
+    .btn-primary { background: #e0e0e0; color: #121212; border-color: #e0e0e0; }
+    .btn-primary:hover { background: #fff; color: #000; }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <h1>Auto Background Remover</h1>
-    <p class="sub">Muat naik gambar — AI akan scan & padam latar belakang secara automatik.</p>
+  <div class="app-shell">
+    <div class="header">
+      <h1>Color Remover & Replacer</h1>
+      <button id="installBtn" class="install-btn">+ Install App</button>
+    </div>
 
     <label class="upload-box" id="dropZone">
       <input type="file" id="fileInput" accept="image/*" />
-      <span>Klik untuk pilih gambar atau seret (drag & drop) ke sini</span>
+      <div><strong>Muat Naik Gambar</strong></div>
+      <div style="font-size: 0.8rem; margin-top: 0.35rem;">Klik atau seret gambar (PNG, JPG, WEBP) ke sini</div>
     </label>
 
-    <div class="status" id="statusBox">
-      <div class="spinner"></div>
-      <span id="statusText">Sedang memuatkan model AI & memproses gambar...</span>
-    </div>
-
-    <div class="preview-area" id="previewArea">
-      <div class="checkerboard">
-        <img id="resultImg" alt="Hasil tanpa latar belakang" />
+    <div class="workspace" id="workspace">
+      <div class="canvas-wrapper">
+        <span class="hint-badge" id="hintText">Sentuh/klik warna pada gambar</span>
+        <canvas id="editorCanvas"></canvas>
       </div>
-      <div class="btn-group">
-        <button id="resetBtn">Gambar Lain</button>
-        <a id="downloadBtn" class="btn btn-primary" download="no-bg.png">Muat Turun PNG</a>
+
+      <div class="controls">
+        <div class="row">
+          <div class="color-display">
+            <div class="swatch" id="pickedSwatch"></div>
+            <div class="color-info">
+              <strong id="pickedHex">Tiada warna dipilih</strong>
+              <span id="pickedRgb">Klik pada gambar untuk pick warna</span>
+            </div>
+          </div>
+
+          <div class="mode-tabs">
+            <button class="mode-btn active" id="modeDelete">Padam Warna</button>
+            <button class="mode-btn" id="modeReplace">Tukar Warna</button>
+          </div>
+        </div>
+
+        <div class="replace-picker" id="replaceBox">
+          <label for="targetColor" style="font-size: 0.82rem; color: #ccc;">Tukar kepada warna:</label>
+          <input type="color" id="targetColor" value="#ff0055" />
+          <span id="targetHexLabel" style="font-size: 0.82rem; color: #fff; font-family: monospace;">#FF0055</span>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Toleransi Warna (Julat Tona)</span>
+            <span id="tolValue">35</span>
+          </div>
+          <input type="range" id="tolerance" min="1" max="150" value="35" />
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="undoBtn" disabled>Undo</button>
+          <button class="btn btn-apply" id="applyBtn" disabled>Kekalkan Kesan</button>
+          <button class="btn" id="newImgBtn">Gambar Baru</button>
+          <button class="btn btn-primary" id="downloadBtn">Muat Turun PNG</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { removeBackground } from '@imgly/background-removal';
-
-    const fileInput = document.getElementById('fileInput');
-    const dropZone = document.getElementById('dropZone');
-    const statusBox = document.getElementById('statusBox');
-    const statusText = document.getElementById('statusText');
-    const previewArea = document.getElementById('previewArea');
-    const resultImg = document.getElementById('resultImg');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const resetBtn = document.getElementById('resetBtn');
-
-    async function processImage(file) {
-      if (!file) return;
-
-      dropZone.style.display = 'none';
-      previewArea.style.display = 'none';
-      statusBox.style.display = 'block';
-      statusText.textContent = 'AI sedang mengimbas subjek & memadam latar belakang...';
-
-      try {
-        const blob = await removeBackground(file, {
-          progress: (key, current, total) => {
-            if (key.includes('fetch')) {
-              const percent = Math.round((current / total) * 100);
-              statusText.textContent = `Memuat turun enjin AI (kali pertama sahaja): ${percent}%`;
-            } else {
-              statusText.textContent = 'Memotong latar belakang...';
-            }
-          }
-        });
-
-        const url = URL.createObjectURL(blob);
-        resultImg.src = url;
-        downloadBtn.href = url;
-        downloadBtn.download = `${file.name.replace(/\.[^/.]+$/, "")}-nobg.png`;
-
-        statusBox.style.display = 'none';
-        previewArea.style.display = 'block';
-      } catch (err) {
-        console.error(err);
-        statusText.textContent = 'Ralat berlaku semasa memproses gambar. Sila cuba gambar lain.';
-      }
+  <script>
+    // PWA Service Worker & Install Prompt
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
     }
 
-    fileInput.addEventListener('change', (e) => processImage(e.target.files[0]));
-
-    dropZone.addEventListener('dragover', (e) => {
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
-      dropZone.style.borderColor = '#fff';
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
     });
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.style.borderColor = '#444';
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
     });
+
+    // Editor State
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const workspace = document.getElementById('workspace');
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const pickedSwatch = document.getElementById('pickedSwatch');
+    const pickedHex = document.getElementById('pickedHex');
+    const pickedRgb = document.getElementById('pickedRgb');
+    const modeDelete = document.getElementById('modeDelete');
+    const modeReplace = document.getElementById('modeReplace');
+    const replaceBox = document.getElementById('replaceBox');
+    const targetColorInput = document.getElementById('targetColor');
+    const targetHexLabel = document.getElementById('targetHexLabel');
+    const toleranceInput = document.getElementById('tolerance');
+    const tolValue = document.getElementById('tolValue');
+
+    const undoBtn = document.getElementById('undoBtn');
+    const applyBtn = document.getElementById('applyBtn');
+    const newImgBtn = document.getElementById('newImgBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    let baseImageData = null; // State terkini yang telah dikunci
+    let historyStack = [];    // Untuk Undo
+    let selectedColor = null; // { r, g, b }
+    let currentMode = 'delete'; // 'delete' atau 'replace'
+    let originalFileName = 'edited-image';
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+      const bigint = parseInt(hex.slice(1), 16);
+      return {
+        r: (bigint >> 16) & 255,
+        g: (bigint >> 8) & 255,
+        b: bigint & 255
+      };
+    }
+
+    function loadImage(file) {
+      if (!file) return;
+      originalFileName = file.name.replace(/\.[^/.]+$/, "");
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          baseImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          historyStack = [];
+          selectedColor = null;
+          updateUIState();
+          dropZone.style.display = 'none';
+          workspace.style.display = 'flex';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    fileInput.addEventListener('change', (e) => loadImage(e.target.files[0]));
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#fff'; });
+    dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#3d3d3d'; });
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
-      dropZone.style.borderColor = '#444';
-      if (e.dataTransfer.files.length) {
-        processImage(e.dataTransfer.files[0]);
-      }
+      dropZone.style.borderColor = '#3d3d3d';
+      if (e.dataTransfer.files.length) loadImage(e.dataTransfer.files[0]);
     });
 
-    resetBtn.addEventListener('click', () => {
+    // Pick warna dari Canvas
+    canvas.addEventListener('click', (e) => {
+      if (!baseImageData) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = Math.floor((e.clientX - rect.left) * scaleX);
+      const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+      const idx = (y * canvas.width + x) * 4;
+      const d = baseImageData.data;
+      if (d[idx + 3] === 0) return; // Abaikan piksel transparent
+
+      selectedColor = { r: d[idx], g: d[idx + 1], b: d[idx + 2] };
+      const hex = rgbToHex(selectedColor.r, selectedColor.g, selectedColor.b);
+      pickedSwatch.style.backgroundColor = hex;
+      pickedHex.textContent = hex;
+      pickedRgb.textContent = `RGB(${selectedColor.r}, ${selectedColor.g}, ${selectedColor.b})`;
+
+      applyBtn.disabled = false;
+      renderPreview();
+    });
+
+    function renderPreview() {
+      if (!baseImageData || !selectedColor) return;
+      const tol = parseInt(toleranceInput.value, 10);
+      const targetRgb = hexToRgb(targetColorInput.value);
+
+      const output = new ImageData(
+        new Uint8ClampedArray(baseImageData.data),
+        baseImageData.width,
+        baseImageData.height
+      );
+      const data = output.data;
+      const { r: sr, g: sg, b: sb } = selectedColor;
+
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue;
+        const dr = data[i] - sr;
+        const dg = data[i + 1] - sg;
+        const db = data[i + 2] - sb;
+        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+
+        if (dist <= tol) {
+          if (currentMode === 'delete') {
+            data[i + 3] = 0;
+          } else {
+            data[i] = targetRgb.r;
+            data[i + 1] = targetRgb.g;
+            data[i + 2] = targetRgb.b;
+          }
+        }
+      }
+      ctx.putImageData(output, 0, 0);
+    }
+
+    // Mode switch
+    modeDelete.addEventListener('click', () => {
+      currentMode = 'delete';
+      modeDelete.classList.add('active');
+      modeReplace.classList.remove('active');
+      replaceBox.classList.remove('show');
+      renderPreview();
+    });
+
+    modeReplace.addEventListener('click', () => {
+      currentMode = 'replace';
+      modeReplace.classList.add('active');
+      modeDelete.classList.remove('active');
+      replaceBox.classList.add('show');
+      renderPreview();
+    });
+
+    targetColorInput.addEventListener('input', () => {
+      targetHexLabel.textContent = targetColorInput.value.toUpperCase();
+      renderPreview();
+    });
+
+    toleranceInput.addEventListener('input', () => {
+      tolValue.textContent = toleranceInput.value;
+      renderPreview();
+    });
+
+    // Lock / Kekalkan kesan supaya boleh pilih warna kedua, ketiga, dst.
+    applyBtn.addEventListener('click', () => {
+      if (!selectedColor) return;
+      historyStack.push(new ImageData(
+        new Uint8ClampedArray(baseImageData.data),
+        baseImageData.width,
+        baseImageData.height
+      ));
+      baseImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      selectedColor = null;
+      pickedSwatch.style.backgroundColor = '#000';
+      pickedHex.textContent = 'Kesan dikunci! Pilih warna lain';
+      pickedRgb.textContent = 'Klik gambar untuk edit warna seterusnya';
+      applyBtn.disabled = true;
+      undoBtn.disabled = false;
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (historyStack.length === 0) return;
+      baseImageData = historyStack.pop();
+      ctx.putImageData(baseImageData, 0, 0);
+      selectedColor = null;
+      applyBtn.disabled = true;
+      undoBtn.disabled = historyStack.length === 0;
+      pickedHex.textContent = 'Tindakan dibatalkan (Undo)';
+    });
+
+    newImgBtn.addEventListener('click', () => {
       fileInput.value = '';
-      previewArea.style.display = 'none';
+      workspace.style.display = 'none';
       dropZone.style.display = 'block';
     });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `${originalFileName}-edited.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    function updateUIState() {
+      pickedSwatch.style.backgroundColor = '#000';
+      pickedHex.textContent = 'Tiada warna dipilih';
+      pickedRgb.textContent = 'Klik pada gambar untuk pick warna';
+      applyBtn.disabled = true;
+      undoBtn.disabled = true;
+    }
   </script>
 </body>
 </html>
